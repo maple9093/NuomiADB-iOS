@@ -1,0 +1,39 @@
+name: Build FakeLocation IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['FakeLocationApp/**', '.github/workflows/build-fakelocation.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Icon
+        run: |
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsItjWJtawgi+hcEKLNXzWgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELguryvF4sHy3iwAAAABJRU5ErkJggg==' | base64 -D > /tmp/icon.png
+          mkdir -p FakeLocationApp/FakeLocation/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 /tmp/icon.png --out FakeLocationApp/FakeLocation/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png
+      - name: Build
+        run: xcodebuild -project FakeLocationApp/FakeLocation.xcodeproj -scheme FakeLocation -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package
+        run: |
+          APP=$(find build -name 'FakeLocation.app' -type d | head -n 1)
+          echo "$APP"
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r FakeLocation-unsigned.ipa Payload
+          ls -lh FakeLocation-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FakeLocation-unsigned-ipa
+          path: FakeLocation-unsigned.ipa
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="fakelocation-build-${{ github.run_number }}"
+          gh release create "$TAG" FakeLocation-unsigned.ipa --title "FakeLocation unsigned IPA $TAG" --notes "Unsigned IPA. Signing required." || gh release upload "$TAG" FakeLocation-unsigned.ipa --clobber
