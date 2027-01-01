@@ -12,7 +12,7 @@
 		BB0000000000000000000029 /* GlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000018 /* GlassStyle.swift */; };
 		BB0000000000000000000030 /* ViewerWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000019 /* ViewerWebView.swift */; };
 		BB0000000000000000000040 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000026 /* Assets.xcassets */; };
-		BB0000000000000000000041 /* viewer in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000028 /* viewer */; };
+		BB0000000000000000000041 /* viewer in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000050 /* viewer */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,7 +22,7 @@
 		BB0000000000000000000019 /* ViewerWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewerWebView.swift; sourceTree = "<group>"; };
 		BB0000000000000000000025 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		BB0000000000000000000026 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		BB0000000000000000000028 /* viewer */ = {isa = PBXFileReference; lastKnownFileType = folder; path = viewer; sourceTree = "<group>"; };
+		BB0000000000000000000050 /* viewer */ = {isa = PBXFileReference; lastKnownFileType = folder; path = viewer; sourceTree = "<group>"; };
 		BB0000000000000000000006 /* ModelViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ModelViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -52,7 +52,7 @@
 				BB0000000000000000000017 /* ContentView.swift */,
 				BB0000000000000000000018 /* GlassStyle.swift */,
 				BB0000000000000000000019 /* ViewerWebView.swift */,
-				BB0000000000000000000028 /* viewer */,
+				BB0000000000000000000050 /* viewer */,
 				BB0000000000000000000026 /* Assets.xcassets */,
 				BB0000000000000000000025 /* Info.plist */,
 			);
