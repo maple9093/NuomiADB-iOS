@@ -24,7 +24,7 @@ struct HomeView: View {
                         header
                         connectionCard
                         entries
-                        Text("车机需先开启 ADB 调试并连同一 Wi-Fi（或手机热点）。首次连接时在车机上点「允许」。")
+                        Text("不用输 IP：车机开 ADB、和手机连同一个 Wi-Fi（或手机热点），点「自动搜索车机」。首次连接时在车机上点「允许」。")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 4)
@@ -98,6 +98,67 @@ struct HomeView: View {
                             }
                         }
                     }
+                    Button {
+                        focusedField = nil
+                        if client.scanning {
+                            client.cancelScan()
+                        } else {
+                            Task { await client.scanLAN() }
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            if client.scanning {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "magnifyingglass")
+                            }
+                            Text(client.scanning
+                                 ? "停止搜索（已搜 \(client.scanDone)/\(client.scanTotal)）"
+                                 : "自动搜索车机")
+                                .font(.headline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .foregroundStyle(.primary)
+                    }
+                    .disabled(client.connecting)
+
+                    if client.scanning && client.scanTotal > 0 {
+                        ProgressView(value: Double(client.scanDone),
+                                     total: Double(max(client.scanTotal, 1)))
+                    }
+
+                    ForEach(client.scanResults, id: \.self) { ip in
+                        Button {
+                            focusedField = nil
+                            client.host = ip
+                            Task { await client.connect() }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "wifi")
+                                    .foregroundStyle(.green)
+                                Text("\(ip):\(client.portText)")
+                                    .font(.headline)
+                                Spacer()
+                                Text("点这里连接")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.blue)
+                            }
+                            .padding(12)
+                            .background(.white.opacity(0.65), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .foregroundStyle(.primary)
+                        }
+                        .disabled(client.connecting)
+                    }
+
+                    if !client.scanMessage.isEmpty {
+                        Text(client.scanMessage)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
                     Button {
                         focusedField = nil
                         Task { await client.connect() }

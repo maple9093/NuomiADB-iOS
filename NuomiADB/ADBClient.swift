@@ -1,5 +1,7 @@
 import Foundation
 import SwiftUI
+import Network
+import Darwin
 
 /// App-facing facade over ADBConnection + ADBSync.
 @MainActor
@@ -15,8 +17,14 @@ final class ADBClient: ObservableObject {
     @Published var transferProgress: Double = 0
     @Published var transferLabel: String = ""
     @Published var transferring = false
+    @Published var scanning = false
+    @Published var scanResults: [String] = []
+    @Published var scanDone = 0
+    @Published var scanTotal = 0
+    @Published var scanMessage = ""
 
     private var connection: ADBConnection?
+    private var scanGeneration = 0
 
     var addressText: String { connected ? "\(host):\(portText)" : "未连接" }
 
@@ -64,6 +72,180 @@ final class ADBClient: ObservableObject {
         deviceName = ""
         deviceInfo = []
         statusText = "未连接"
+    }
+
+    // MARK: - 自动搜索局域网车机（像甲壳虫一样扫 ADB 端口）
+
+    func cancelScan() {
+        scanGeneration += 1
+        scanning = false
+        scanMessage = "已停止搜索"
+    }
+
+    func scanLAN() async {
+        if scanning { cancelScan(); return }
+        guard let port = UInt16(portText.trimmingCharacters(in: .whitespaces)), port > 0 else {
+            scanMessage = "端口不对，先填 5555"
+            return
+        }
+        scanGeneration += 1
+        let generation = scanGeneration
+        let candidates = Self.lanCandidates()
+        scanResults = []
+        scanDone = 0
+        scanTotal = candidates.count
+        guard !candidates.isEmpty else {
+            scanning = false
+            scanMessage = "没找到 Wi-Fi。先让手机和车机连同一个 Wi-Fi，或开手机热点让车机连上，再搜。"
+            return
+        }
+        scanning = true
+        scanMessage = "正在搜附近的车机…第一次会弹「本地网络」，点允许。"
+        var found: [String] = []
+        await withTaskGroup(of: String?.self) { group in
+            var index = 0
+            let window = 48
+            while index < min(window, candidates.count) {
+                let ip = candidates[index]
+                index += 1
+                group.addTask { await Self.probe(host: ip, port: port) ? ip : nil }
+            }
+            while let result = await group.next() {
+                if generation != scanGeneration {
+                    group.cancelAll()
+                    break
+                }
+                scanDone += 1
+                if let ip = result, !found.contains(ip) {
+                    found.append(ip)
+                    scanResults = found.sorted { Self.ipSortKey($0) < Self.ipSortKey($1) }
+                }
+                if index < candidates.count {
+                    let ip = candidates[index]
+                    index += 1
+                    group.addTask { await Self.probe(host: ip, port: port) ? ip : nil }
+                }
+            }
+        }
+        guard generation == scanGeneration else { return }
+        scanning = false
+        if scanResults.isEmpty {
+            scanMessage = "没搜到。确认车机开了 ADB 调试、和手机同一个 Wi-Fi / 热点，再搜一次。还不行，去 iPhone 设置里看看这个 App 的「本地网络」有没有打开。"
+        } else if scanResults.count == 1 {
+            scanMessage = "搜到 1 台，点它就连接。"
+        } else {
+            scanMessage = "搜到 \(scanResults.count) 台，点车机那个连接。"
+        }
+    }
+
+    private nonisolated static func ipSortKey(_ ip: String) -> UInt32 {
+        ipToUInt32(ip) ?? 0
+    }
+
+    private nonisolated static func ipToUInt32(_ ip: String) -> UInt32? {
+        let parts = ip.split(separator: ".")
+        guard parts.count == 4 else { return nil }
+        var value: UInt32 = 0
+        for part in parts {
+            guard let n = UInt32(part), n <= 255 else { return nil }
+            value = (value << 8) | n
+        }
+        return value
+    }
+
+    private nonisolated static func uint32ToIP(_ value: UInt32) -> String {
+        "\((value >> 24) & 255).\((value >> 16) & 255).\((value >> 8) & 255).\(value & 255)"
+    }
+
+    /// 本机 Wi-Fi / 热点网段里的所有地址（不含自己），网关排最前。
+    private nonisolated static func lanCandidates() -> [String] {
+        var seen = Set<String>()
+        var ordered: [String] = []
+        for (ip, mask) in localIPv4Addresses() {
+            guard let ipValue = ipToUInt32(ip) else { continue }
+            var maskValue = ipToUInt32(mask) ?? 0xFFFF_FF00
+            // 网段太大就只搜自己所在的 /24，免得搜太久
+            if ~maskValue > 1022 { maskValue = 0xFFFF_FF00 }
+            let network = ipValue & maskValue
+            let broadcast = network | ~maskValue
+            guard broadcast > network + 1 else { continue }
+            var hosts: [UInt32] = []
+            var current = network + 1
+            while current < broadcast {
+                if current != ipValue { hosts.append(current) }
+                current += 1
+            }
+            // 网关（通常是 .1）最可能是车机热点，先搜它
+            if let gateway = hosts.first, gateway == network + 1 {
+                hosts.removeFirst()
+                hosts.insert(gateway, at: 0)
+            }
+            for host in hosts {
+                let text = uint32ToIP(host)
+                if seen.insert(text).inserted { ordered.append(text) }
+            }
+        }
+        return ordered
+    }
+
+    /// (IP, 子网掩码)，只看 Wi-Fi 和手机热点接口，不看蜂窝。
+    private nonisolated static func localIPv4Addresses() -> [(String, String)] {
+        var ifaddr: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&ifaddr) == 0, let first = ifaddr else { return [] }
+        defer { freeifaddrs(ifaddr) }
+        var results: [(String, String)] = []
+        var pointer: UnsafeMutablePointer<ifaddrs>? = first
+        while let current = pointer {
+            let entry = current.pointee
+            pointer = entry.ifa_next
+            let name = String(cString: entry.ifa_name)
+            let flags = Int32(entry.ifa_flags)
+            guard (flags & IFF_UP) != 0, (flags & IFF_LOOPBACK) == 0 else { continue }
+            guard name.hasPrefix("en") || name.hasPrefix("bridge") || name.hasPrefix("ap") else { continue }
+            guard let addr = entry.ifa_addr, addr.pointee.sa_family == UInt8(AF_INET) else { continue }
+            guard let ip = numericHost(addr) else { continue }
+            let mask = entry.ifa_netmask.flatMap { numericHost($0) } ?? "255.255.255.0"
+            if !results.contains(where: { $0.0 == ip }) {
+                results.append((ip, mask))
+            }
+        }
+        return results
+    }
+
+    private nonisolated static func numericHost(_ addr: UnsafeMutablePointer<sockaddr>) -> String? {
+        var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        let result = getnameinfo(addr, socklen_t(addr.pointee.sa_len),
+                                 &host, socklen_t(host.count),
+                                 nil, 0, NI_NUMERICHOST)
+        guard result == 0 else { return nil }
+        return String(cString: host)
+    }
+
+    /// 只试 TCP 能不能连上 ADB 端口，不发 ADB 握手，免得车机弹授权框。
+    private nonisolated static func probe(host: String, port: UInt16) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let box = ProbeBox(continuation: continuation)
+            guard let nwPort = NWEndpoint.Port(rawValue: port) else {
+                box.finish(false)
+                return
+            }
+            let conn = NWConnection(host: NWEndpoint.Host(host), port: nwPort, using: .tcp)
+            box.connection = conn
+            conn.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    box.finish(true)
+                case .failed, .cancelled:
+                    box.finish(false)
+                default:
+                    break
+                }
+            }
+            conn.start(queue: .global(qos: .userInitiated))
+            DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 0.75) {
+                box.finish(false)
+            }
+        }
     }
 
     func refreshDeviceInfo() async {
@@ -272,5 +454,32 @@ final class ADBClient: ObservableObject {
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>| \t\n")
         let cleaned = name.components(separatedBy: bad).filter { !$0.isEmpty }.joined(separator: "_")
         return cleaned.isEmpty ? "file_\(Int(Date().timeIntervalSince1970))" : cleaned
+    }
+}
+
+/// 保证扫描探测只回调一次（连上 / 失败 / 超时谁先到算谁）。
+private final class ProbeBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done = false
+    private let continuation: CheckedContinuation<Bool, Never>
+    var connection: NWConnection?
+
+    init(continuation: CheckedContinuation<Bool, Never>) {
+        self.continuation = continuation
+    }
+
+    func finish(_ value: Bool) {
+        lock.lock()
+        if done {
+            lock.unlock()
+            return
+        }
+        done = true
+        let conn = connection
+        connection = nil
+        lock.unlock()
+        conn?.stateUpdateHandler = nil
+        conn?.cancel()
+        continuation.resume(returning: value)
     }
 }
