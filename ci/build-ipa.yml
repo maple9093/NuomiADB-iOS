@@ -1,0 +1,81 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+
+      - name: Generate app icon (binary not pushed)
+        run: |
+          python3 - <<'PYEOF'
+          import zlib, struct, os
+          W=H=1024
+          rows=[]
+          for y in range(H):
+              row=bytearray()
+              for x in range(W):
+                  r=int(90+120*x/W); g=int(170+60*y/H); b=235
+                  # simple white rounded square-ish glyph: draw circle ring
+                  dx,dy=x-512,y-512
+                  d=(dx*dx+dy*dy)**0.5
+                  if 210<d<290:
+                      r,g,b=255,255,255
+                  row+=bytes((r,g,b))
+              rows.append(b'\x00'+bytes(row))
+          raw=b''.join(rows)
+          def chunk(t,data):
+              c=struct.pack('>I',len(data))+t+data
+              return c+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
+          png=b'\x89PNG\r\n\x1a\n'
+          png+=chunk(b'IHDR',struct.pack('>IIBBBBB',W,H,8,2,0,0,0))
+          png+=chunk(b'IDAT',zlib.compress(raw,6))
+          png+=chunk(b'IEND',b'')
+          path='NuomiADB/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png'
+          os.makedirs(os.path.dirname(path),exist_ok=True)
+          open(path,'wb').write(png)
+          print('icon bytes',len(png))
+          PYEOF
+
+      - name: Build app (no signing)
+        run: |
+          xcodebuild \
+            -project NuomiADB.xcodeproj \
+            -scheme NuomiADB \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build -name "NuomiADB.app" -type d | head -n 1)
+          echo "App: $APP_PATH"
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r NuomiADB-unsigned.ipa Payload
+          ls -lh NuomiADB-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NuomiADB-unsigned-ipa
+          path: NuomiADB-unsigned.ipa
+
+      - name: Publish IPA as release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" NuomiADB-unsigned.ipa --title "NuomiADB unsigned IPA $TAG" --notes "Unsigned IPA built by GitHub Actions. Sideload signing required." || gh release upload "$TAG" NuomiADB-unsigned.ipa --clobber
