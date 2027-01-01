@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>3D 查看</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:transparent;
+    font-family:-apple-system, "PingFang SC", sans-serif; -webkit-user-select:none; user-select:none; }
+  #c { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  #status { position:fixed; left:50%; top:44%; transform:translate(-50%,-50%);
+    max-width:78%; padding:14px 20px; border-radius:20px; text-align:center;
+    background:rgba(255,255,255,.45); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid rgba(255,255,255,.75); color:#1c2b3a; font-size:16px; line-height:1.5;
+    box-shadow:0 10px 30px rgba(60,90,160,.18); pointer-events:none; }
+  #status.hidden { display:none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "./three.module.min.js",
+    "three/addons/": "./addons/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="status">正在打开…</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { ColladaLoader } from 'three/addons/loaders/ColladaLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const statusEl = document.getElementById('status');
+function setStatus(text) {
+  if (!text) { statusEl.className = 'hidden'; return; }
+  statusEl.className = ''; statusEl.textContent = text;
+}
+function notify(type, message) {
+  try { window.webkit.messageHandlers.native.postMessage({ type: type, message: message || '' }); } catch (e) {}
+}
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
+const HOME_POS = new THREE.Vector3(2.6, 1.7, 3.4);
+camera.position.copy(HOME_POS);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.autoRotateSpeed = 2.2;
+controls.minDistance = 0.6;
+controls.maxDistance = 14;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9db8d8, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(3, 5, 4);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xdfeaff, 0.55);
+fill.position.set(-4, 2, -3);
+scene.add(fill);
+
+let mixer = null;
+const clock = new THREE.Clock();
+
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+function frameObject(object) {
+  const box = new THREE.Box3().setFromObject(object);
+  if (box.isEmpty()) { throw new Error('模型里没有可显示的内容'); }
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  const group = new THREE.Group();
+  object.position.sub(center);
+  group.add(object);
+  group.scale.setScalar(2.3 / maxDim);
+  scene.add(group);
+  resetView();
+}
+
+function resetView() {
+  camera.position.copy(HOME_POS);
+  controls.target.set(0, 0, 0);
+  controls.update();
+}
+window.resetView = resetView;
+window.setAutoRotate = function (on) { controls.autoRotate = !!on; };
+
+const defaultMaterial = () => new THREE.MeshStandardMaterial({
+  color: 0xd7e3f2, metalness: 0.08, roughness: 0.42, side: THREE.DoubleSide
+});
+
+function ensureMaterials(object) {
+  let meshes = 0;
+  object.traverse(function (node) {
+    if (node.isMesh) {
+      meshes++;
+      if (!node.material) { node.material = defaultMaterial(); }
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach(function (m) { if (m) { m.side = THREE.DoubleSide; } });
+    }
+  });
+  if (meshes === 0) { throw new Error('模型里没有可显示的内容'); }
+}
+
+async function loadModel(url, ext) {
+  setStatus('正在打开…');
+  const resp = await fetch(url);
+  if (!resp.ok) { throw new Error('读不到这个文件'); }
+  const buffer = await resp.arrayBuffer();
+  let object = null;
+  let animations = [];
+
+  if (ext === 'glb' || ext === 'gltf') {
+    const gltf = await new Promise(function (resolve, reject) {
+      new GLTFLoader().parse(buffer, '', resolve, reject);
+    });
+    object = gltf.scene;
+    animations = gltf.animations || [];
+  } else if (ext === 'obj') {
+    const text = new TextDecoder('utf-8').decode(buffer);
+    const loader = new OBJLoader();
+    // Try a sibling .mtl; if it is missing, fall back to the default material.
+    try {
+      const mtlUrl = url.replace(/\.[^.]+$/, '.mtl');
+      const mtlResp = await fetch(mtlUrl);
+      if (mtlResp.ok) {
+        const materials = new MTLLoader().parse(await mtlResp.text(), '');
+        materials.preload();
+        loader.setMaterials(materials);
+      }
+    } catch (e) { /* default material */ }
+    object = loader.parse(text);
+    object.traverse(function (node) {
+      if (node.isMesh && (!node.material || node.material.name === '')) {
+        if (!node.material || !node.material.color) { node.material = defaultMaterial(); }
+      }
+    });
+  } else if (ext === 'stl') {
+    const geometry = new STLLoader().parse(buffer);
+    if (!geometry.attributes.normal) { geometry.computeVertexNormals(); }
+    object = new THREE.Mesh(geometry, defaultMaterial());
+  } else if (ext === 'ply') {
+    const geometry = new PLYLoader().parse(buffer);
+    if (!geometry.attributes.normal) { geometry.computeVertexNormals(); }
+    const material = defaultMaterial();
+    if (geometry.attributes.color) { material.vertexColors = true; material.color = new THREE.Color(0xffffff); }
+    object = new THREE.Mesh(geometry, material);
+  } else if (ext === 'fbx') {
+    object = new FBXLoader().parse(buffer, '');
+    animations = object.animations || [];
+  } else if (ext === 'dae') {
+    const text = new TextDecoder('utf-8').decode(buffer);
+    const collada = new ColladaLoader().parse(text, '');
+    object = collada.scene;
+    animations = (collada.library && collada.library.animations) ? [] : [];
+  } else {
+    throw new Error('不支持这个格式');
+  }
+
+  ensureMaterials(object);
+  frameObject(object);
+  if (animations.length > 0) {
+    mixer = new THREE.AnimationMixer(object);
+    animations.forEach(function (clip) { mixer.clipAction(clip).play(); });
+  }
+  setStatus('');
+  notify('loaded', '');
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  if (mixer) { mixer.update(delta); }
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+const params = new URLSearchParams(window.location.search);
+const model = params.get('model');
+const ext = (params.get('ext') || '').toLowerCase();
+if (model && ext) {
+  loadModel(model, ext).catch(function (err) {
+    const msg = '打开失败：' + ((err && err.message) ? err.message : '文件可能已损坏');
+    setStatus(msg);
+    notify('error', msg);
+  });
+} else {
+  setStatus('');
+}
+</script>
+</body>
+</html>
