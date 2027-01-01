@@ -1,0 +1,42 @@
+name: Build ModelViewer IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['ModelViewerApp/**', '.github/workflows/build-modelviewer.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Icon
+        run: |
+          echo 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAT0lEQVR42u3PQQkAAAgEsItjWJtawgi+hcEKLNXzWgQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQELguryvF4sHy3iwAAAABJRU5ErkJggg==' | base64 -D > /tmp/icon.png
+          mkdir -p ModelViewerApp/ModelViewer/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 /tmp/icon.png --out ModelViewerApp/ModelViewer/Assets.xcassets/AppIcon.appiconset/AppIcon1024.png
+      - name: Build
+        run: xcodebuild -project ModelViewerApp/ModelViewer.xcodeproj -scheme ModelViewer -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package
+        run: |
+          APP=$(find build -name 'ModelViewer.app' -type d | head -n 1)
+          test -n "$APP"
+          test -f "$APP/viewer/viewer.html"
+          test -f "$APP/viewer/three.module.min.js"
+          test -f "$APP/viewer/addons/loaders/GLTFLoader.js"
+          test -f "$APP/viewer/addons/loaders/FBXLoader.js"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r ModelViewer-unsigned.ipa Payload
+          ls -lh ModelViewer-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModelViewer-unsigned-ipa
+          path: ModelViewer-unsigned.ipa
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="modelviewer-build-${{ github.run_number }}"
+          gh release create "$TAG" ModelViewer-unsigned.ipa --title "ModelViewer unsigned IPA $TAG" --notes "Unsigned IPA. Signing required." || gh release upload "$TAG" ModelViewer-unsigned.ipa --clobber
