@@ -128,6 +128,7 @@
 				AA0000000000000000000007 /* Sources */,
 				AA0000000000000000000009 /* Frameworks */,
 				AA0000000000000000000008 /* Resources */,
+				BB0000000000000000000014 /* Simulator UI test (CI only) */,
 			);
 			buildRules = (
 			);
@@ -211,6 +212,24 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		BB0000000000000000000014 /* Simulator UI test (CI only) */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Simulator UI test (CI only)";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"$CI\" != \"true\" ] || [ \"$SIM_TEST_RUNNING\" = \"1\" ]; then exit 0; fi\ncase \"$SDKROOT\" in *iphoneos*) ;; *) exit 0 ;; esac\nexport SIM_TEST_RUNNING=1\ncd \"$SRCROOT\"\nUDID=$(python3 -c \"\nimport json,subprocess\nd=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))\nbest=''\nfor rt,devs in d['devices'].items():\n    if 'iOS' in rt:\n        for dev in devs:\n            if dev.get('isAvailable') and dev['name'].startswith('iPhone'):\n                best=dev['udid']\nprint(best)\n\")\necho \"Simulator UDID: $UDID\"\nrm -rf /tmp/TestResults.xcresult /tmp/sim-derived\nxcodebuild test -project NuomiADB.xcodeproj -scheme NuomiADB -destination \"platform=iOS Simulator,id=$UDID\" -derivedDataPath /tmp/sim-derived -resultBundlePath /tmp/TestResults.xcresult CODE_SIGNING_ALLOWED=NO > /tmp/sim-test.log 2>&1\nSTATUS=$?\necho \"Simulator UI test exit status: $STATUS\"\ntail -n 30 /tmp/sim-test.log\nmkdir -p \"$TARGET_BUILD_DIR/$WRAPPER_NAME/SimTest\"\ncp /tmp/sim-test.log \"$TARGET_BUILD_DIR/$WRAPPER_NAME/SimTest/\" 2>/dev/null || true\necho \"$STATUS\" > \"$TARGET_BUILD_DIR/$WRAPPER_NAME/SimTest/STATUS.txt\"\nxcrun xcresulttool export attachments --path /tmp/TestResults.xcresult --output-path \"$TARGET_BUILD_DIR/$WRAPPER_NAME/SimTest\" || true\nls -la \"$TARGET_BUILD_DIR/$WRAPPER_NAME/SimTest\" || true\nexit 0\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		AA0000000000000000000007 /* Sources */ = {
