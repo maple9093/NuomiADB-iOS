@@ -81,14 +81,10 @@ struct InstallView: View {
         }
         .navigationTitle("装 App")
         .navigationBarTitleDisplayMode(.large)
-        .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [.item],
-                      allowsMultipleSelection: false) { outcome in
-            switch outcome {
-            case .success(let urls):
+        .sheet(isPresented: $showImporter) {
+            DocumentPicker(contentTypes: [.item], allowsMultipleSelection: false) { urls in
                 if let url = urls.first { copyPicked(url) }
-            case .failure(let error):
-                result = error.localizedDescription
+                else { result = "没有选文件，点「选择 APK 文件」再选一次。" }
             }
         }
     }
@@ -214,17 +210,14 @@ struct PhotosUploadView: View {
         .onChange(of: pickerItems) { items in
             Task { await loadPicked(items) }
         }
-        .fileImporter(isPresented: $showFileImporter,
-                      allowedContentTypes: [.image],
-                      allowsMultipleSelection: true) { outcome in
-            if case .success(let urls) = outcome {
+        .sheet(isPresented: $showFileImporter) {
+            DocumentPicker(contentTypes: [.image], allowsMultipleSelection: true) { urls in
                 for url in urls {
-                    let scoped = url.startAccessingSecurityScopedResource()
                     if let data = try? Data(contentsOf: url) {
                         images.append((data: data, fileName: url.lastPathComponent))
                     }
-                    if scoped { url.stopAccessingSecurityScopedResource() }
                 }
+                if urls.isEmpty { results = ["没有选图片，点按钮再选一次。"] }
             }
         }
     }
@@ -288,6 +281,14 @@ struct FilesView: View {
             GlassBackground()
             VStack(spacing: 14) {
                 pathBar
+                Button {
+                    if client.connected { showImporter = true }
+                    else { errorText = "还没连车机。先回首页连接车机，再上传文件。" }
+                } label: {
+                    Label("上传文件到车机", systemImage: "arrow.up.circle.fill")
+                }
+                .buttonStyle(PrimaryButtonStyle(colors: [.blue, .cyan]))
+                .padding(.horizontal, 20)
                 TransferProgressView(client: client)
                     .padding(.horizontal, 20)
                 if loading {
@@ -357,14 +358,10 @@ struct FilesView: View {
             }
         }
         .task { await reload() }
-        .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [.item],
-                      allowsMultipleSelection: false) { outcome in
-            switch outcome {
-            case .success(let urls):
+        .sheet(isPresented: $showImporter) {
+            DocumentPicker(contentTypes: [.item], allowsMultipleSelection: false) { urls in
                 if let url = urls.first { upload(url) }
-            case .failure(let error):
-                errorText = "选文件失败：\(error.localizedDescription)"
+                else { errorText = "没有选文件，点右上角上传按钮再选一次。" }
             }
         }
         .sheet(item: $shareItem) { item in
@@ -498,4 +495,37 @@ struct ShareSheet: UIViewControllerRepresentable {
         UIActivityViewController(activityItems: [url], applicationActivities: nil)
     }
     func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
+}
+
+// MARK: - 系统文件选择器（UIKit，最稳）
+
+struct DocumentPicker: UIViewControllerRepresentable {
+    let contentTypes: [UTType]
+    let allowsMultipleSelection: Bool
+    let onPick: ([URL]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: contentTypes, asCopy: true)
+        picker.allowsMultipleSelection = allowsMultipleSelection
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ vc: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let parent: DocumentPicker
+        init(parent: DocumentPicker) { self.parent = parent }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            parent.onPick(urls)
+            parent.dismiss()
+        }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            parent.onPick([])
+            parent.dismiss()
+        }
+    }
 }
