@@ -17,21 +17,10 @@ final class NuomiADBUITests: XCTestCase {
         add(att)
     }
 
-    // 文件选择器弹出来后，找它的取消/关闭按钮；找不到返回 nil
+    // 文件选择器弹出来后，找它的取消按钮；找不到返回 nil
     private func waitForPicker(_ app: XCUIApplication) -> XCUIElement? {
-        let deadline = Date().addingTimeInterval(12)
-        while Date() < deadline {
-            for label in ["取消", "关闭", "Cancel", "Close"] {
-                let b = app.buttons[label].firstMatch
-                if b.exists { return b }
-            }
-            // 选择器里的「浏览/最近项目」页签出现，也算弹出来了，再找关闭按钮
-            if app.staticTexts["浏览"].exists || app.staticTexts["最近项目"].exists
-                || app.staticTexts["Browse"].exists || app.staticTexts["Recents"].exists {
-                return app.buttons.firstMatch
-            }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
+        let cancel = app.buttons["取消"].firstMatch
+        if cancel.waitForExistence(timeout: 30) { return cancel }
         return nil
     }
 
@@ -56,7 +45,7 @@ final class NuomiADBUITests: XCTestCase {
         pickerCancel?.tap()
 
         // 回首页 -> 文件传输 -> 上传文件到车机 -> 文件选择器必须弹出来
-        let back = app.navigationBars.buttons.firstMatch
+        let back = app.buttons["返回"].firstMatch
         if back.waitForExistence(timeout: 5) { back.tap() }
         let files = app.staticTexts["文件传输"].firstMatch
         XCTAssertTrue(files.waitForExistence(timeout: 5), "找不到文件传输入口")
