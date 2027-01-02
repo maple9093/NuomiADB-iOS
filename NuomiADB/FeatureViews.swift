@@ -40,6 +40,14 @@ struct InstallView: View {
                         .padding(18)
                     }
 
+                    if !client.connected {
+                        GlassCard(cornerRadius: 18) {
+                            Label("还没连车机：先回首页连接，再回来安装。文件可以先选好。", systemImage: "wifi.exclamationmark")
+                                .font(.subheadline).foregroundStyle(.orange)
+                                .padding(14)
+                        }
+                    }
+
                     if pickedURL != nil {
                         Button {
                             install()
@@ -74,7 +82,7 @@ struct InstallView: View {
         .navigationTitle("装 App")
         .navigationBarTitleDisplayMode(.large)
         .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [UTType(filenameExtension: "apk") ?? .data, .data],
+                      allowedContentTypes: [.item],
                       allowsMultipleSelection: false) { outcome in
             switch outcome {
             case .success(let urls):
@@ -97,7 +105,7 @@ struct InstallView: View {
             let attrs = try? FileManager.default.attributesOfItem(atPath: tmp.path)
             let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
             pickedSize = ByteCountFormatter.string(fromByteCount: size, countStyle: .file)
-            result = ""
+            result = "已选好：\(url.lastPathComponent)，点下面「一键安装到车机」。"
         } catch {
             result = "读取文件失败：\(error.localizedDescription)"
         }
@@ -105,6 +113,10 @@ struct InstallView: View {
 
     private func install() {
         guard let pickedURL else { return }
+        guard client.connected else {
+            result = "还没连车机。先回首页连接车机，再点安装。"
+            return
+        }
         busy = true
         result = ""
         Task {
@@ -338,15 +350,21 @@ struct FilesView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { showNewFolder = true } label: { Image(systemName: "folder.badge.plus") }
-                Button { showImporter = true } label: { Image(systemName: "arrow.up.circle.fill") }
+                Button {
+                    if client.connected { showImporter = true }
+                    else { errorText = "还没连车机。先回首页连接车机，再上传文件。" }
+                } label: { Image(systemName: "arrow.up.circle.fill") }
             }
         }
         .task { await reload() }
         .fileImporter(isPresented: $showImporter,
-                      allowedContentTypes: [.data],
+                      allowedContentTypes: [.item],
                       allowsMultipleSelection: false) { outcome in
-            if case .success(let urls) = outcome, let url = urls.first {
-                upload(url)
+            switch outcome {
+            case .success(let urls):
+                if let url = urls.first { upload(url) }
+            case .failure(let error):
+                errorText = "选文件失败：\(error.localizedDescription)"
             }
         }
         .sheet(item: $shareItem) { item in
