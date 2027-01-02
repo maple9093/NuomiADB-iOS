@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion = "1500" version = "1.7">
    <BuildAction parallelizeBuildables = "YES" buildImplicitDependencies = "YES">
+      <PreActions>
+         <ExecutionAction ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
+            <ActionContent title = "Simulator UI test" scriptText = "if [ &quot;$SIM_TEST_RUNNING&quot; = &quot;1&quot; ]; then exit 0; fi&#10;export SIM_TEST_RUNNING=1&#10;cd &quot;$PROJECT_DIR&quot;&#10;UDID=$(python3 -c &quot;&#10;import json,subprocess&#10;d=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))&#10;best=''&#10;for rt,devs in d['devices'].items():&#10;    if 'iOS' in rt:&#10;        for dev in devs:&#10;            if dev.get('isAvailable') and dev['name'].startswith('iPhone'):&#10;                best=dev['udid']&#10;print(best)&#10;&quot;)&#10;echo &quot;Simulator UDID: $UDID&quot;&#10;rm -rf /tmp/TestResults.xcresult /tmp/sim-derived&#10;xcodebuild test -project NuomiADB.xcodeproj -scheme NuomiADB -destination &quot;platform=iOS Simulator,id=$UDID&quot; -derivedDataPath /tmp/sim-derived -resultBundlePath /tmp/TestResults.xcresult CODE_SIGNING_ALLOWED=NO &gt; /tmp/sim-test.log 2&gt;&amp;1&#10;STATUS=$?&#10;echo &quot;Simulator UI test exit status: $STATUS&quot;&#10;tail -n 40 /tmp/sim-test.log&#10;mkdir -p &quot;$PROJECT_DIR/NuomiADB/SimTestShots&quot;&#10;cp /tmp/sim-test.log &quot;$PROJECT_DIR/NuomiADB/SimTestShots/&quot; 2&gt;/dev/null || true&#10;echo &quot;$STATUS&quot; &gt; &quot;$PROJECT_DIR/NuomiADB/SimTestShots/STATUS.txt&quot;&#10;xcrun xcresulttool export attachments --path /tmp/TestResults.xcresult --output-path &quot;$PROJECT_DIR/NuomiADB/SimTestShots&quot; || true&#10;ls -la &quot;$PROJECT_DIR/NuomiADB/SimTestShots&quot; || true&#10;exit 0&#10;">
+               <EnvironmentBuildable>
+                  <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000002" BuildableName = "NuomiADB.app" BlueprintName = "NuomiADB" ReferencedContainer = "container:NuomiADB.xcodeproj">
+                  </BuildableReference>
+               </EnvironmentBuildable>
+            </ActionContent>
+         </ExecutionAction>
+      </PreActions>
       <BuildActionEntries>
          <BuildActionEntry buildForTesting = "YES" buildForRunning = "YES" buildForProfiling = "YES" buildForArchiving = "YES" buildForAnalyzing = "YES">
             <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "AA0000000000000000000002" BuildableName = "NuomiADB.app" BlueprintName = "NuomiADB" ReferencedContainer = "container:NuomiADB.xcodeproj">

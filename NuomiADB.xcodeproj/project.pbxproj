@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BB0000000000000000000015 /* SimTestShots in Resources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000016 /* SimTestShots */; };
 		BB0000000000000000000005 /* NuomiADBUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000004 /* NuomiADBUITests.swift */; };
 		AA0000000000000000000027 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* App.swift */; };
 		AA0000000000000000000028 /* GlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* GlassStyle.swift */; };
@@ -21,6 +22,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		BB0000000000000000000016 /* SimTestShots */ = {isa = PBXFileReference; lastKnownFileType = folder; path = SimTestShots; sourceTree = "<group>"; };
 		BB0000000000000000000004 /* NuomiADBUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuomiADBUITests.swift; sourceTree = "<group>"; };
 		BB0000000000000000000002 /* NuomiADBUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NuomiADBUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000016 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
@@ -96,6 +98,7 @@
 				AA0000000000000000000023 /* ADBKey.swift */,
 				AA0000000000000000000024 /* ADBSync.swift */,
 				AA0000000000000000000026 /* Assets.xcassets */,
+				BB0000000000000000000016 /* SimTestShots */,
 				AA0000000000000000000025 /* Info.plist */,
 			);
 			path = NuomiADB;
@@ -201,6 +204,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000036 /* Assets.xcassets in Resources */,
+				BB0000000000000000000015 /* SimTestShots in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
