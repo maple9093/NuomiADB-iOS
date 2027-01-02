@@ -1,0 +1,71 @@
+name: Simulator UI test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  simtest:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(python3 - <<'PYEOF'
+          import json, subprocess
+          out = subprocess.check_output(["xcrun","simctl","list","devices","available","-j"])
+          data = json.loads(out)
+          best = None
+          for runtime, devices in data["devices"].items():
+              if "iOS" not in runtime:
+                  continue
+              for d in devices:
+                  if d.get("isAvailable") and d["name"].startswith("iPhone"):
+                      best = d  # keep last = newest runtime listed
+          print(best["udid"] if best else "")
+          PYEOF
+          )
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | head -n 40
+          test -n "$UDID"
+
+      - name: Run UI tests on simulator (tap file picker entries)
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project NuomiADB.xcodeproj \
+            -scheme NuomiADB \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild-test.log
+
+      - name: Export screenshots from test result
+        if: always()
+        run: |
+          mkdir -p sim-shots
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path sim-shots || true
+          ls -la sim-shots || true
+          cp xcodebuild-test.log sim-shots/ 2>/dev/null || true
+
+      - name: Upload screenshots artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshots
+          path: sim-shots
+
+      - name: Publish screenshots as release assets
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="simtest-${{ github.run_number }}"
+          FILES=$(find sim-shots -type f | head -n 30)
+          echo "$FILES"
+          gh release create "$TAG" $FILES --title "Simulator test $TAG" --notes "iOS Simulator UI test screenshots and log." || gh release upload "$TAG" $FILES --clobber

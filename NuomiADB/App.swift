@@ -203,36 +203,32 @@ struct HomeView: View {
             } label: {
                 EntryCard(title: "装 App", subtitle: "选 APK 一键装到车机",
                           systemImage: "arrow.down.app.fill",
-                          colors: [.blue, .cyan], enabled: client.connected)
+                          colors: [.blue, .cyan], enabled: true)
             }
-            .disabled(!client.connected)
 
             NavigationLink {
                 PhotosUploadView()
             } label: {
                 EntryCard(title: "传图片", subtitle: "相册多选传到车机相册",
                           systemImage: "photo.on.rectangle.angled",
-                          colors: [.purple, .pink], enabled: client.connected)
+                          colors: [.purple, .pink], enabled: true)
             }
-            .disabled(!client.connected)
 
             NavigationLink {
                 FilesView()
             } label: {
                 EntryCard(title: "文件传输", subtitle: "上传、下载车机文件",
                           systemImage: "folder.fill",
-                          colors: [.orange, .yellow], enabled: client.connected)
+                          colors: [.orange, .yellow], enabled: true)
             }
-            .disabled(!client.connected)
 
             NavigationLink {
                 ShellView()
             } label: {
                 EntryCard(title: "Shell", subtitle: "命令、截图、日志",
                           systemImage: "terminal.fill",
-                          colors: [.teal, .green], enabled: client.connected)
+                          colors: [.teal, .green], enabled: true)
             }
-            .disabled(!client.connected)
         }
         .buttonStyle(.plain)
     }

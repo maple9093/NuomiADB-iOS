@@ -282,8 +282,7 @@ struct FilesView: View {
             VStack(spacing: 14) {
                 pathBar
                 Button {
-                    if client.connected { showImporter = true }
-                    else { errorText = "还没连车机。先回首页连接车机，再上传文件。" }
+                    showImporter = true
                 } label: {
                     Label("上传文件到车机", systemImage: "arrow.up.circle.fill")
                 }
@@ -352,8 +351,7 @@ struct FilesView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { showNewFolder = true } label: { Image(systemName: "folder.badge.plus") }
                 Button {
-                    if client.connected { showImporter = true }
-                    else { errorText = "还没连车机。先回首页连接车机，再上传文件。" }
+                    showImporter = true
                 } label: { Image(systemName: "arrow.up.circle.fill") }
             }
         }
@@ -471,6 +469,10 @@ struct FilesView: View {
         if scoped { url.stopAccessingSecurityScopedResource() }
         guard copied else {
             errorText = "读取文件失败"
+            return
+        }
+        guard client.connected else {
+            errorText = "已选好 \(url.lastPathComponent)，但还没连车机。先回首页连接，再上传。"
             return
         }
         Task {

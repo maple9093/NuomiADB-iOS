@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BB0000000000000000000005 /* NuomiADBUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000004 /* NuomiADBUITests.swift */; };
 		AA0000000000000000000027 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000016 /* App.swift */; };
 		AA0000000000000000000028 /* GlassStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* GlassStyle.swift */; };
 		AA0000000000000000000029 /* FeatureViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000018 /* FeatureViews.swift */; };
@@ -20,6 +21,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		BB0000000000000000000004 /* NuomiADBUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NuomiADBUITests.swift; sourceTree = "<group>"; };
+		BB0000000000000000000002 /* NuomiADBUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NuomiADBUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000016 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		AA0000000000000000000017 /* GlassStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassStyle.swift; sourceTree = "<group>"; };
 		AA0000000000000000000018 /* FeatureViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureViews.swift; sourceTree = "<group>"; };
@@ -35,6 +38,32 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		BB0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* Begin PBXContainerItemProxy section */
+		BB0000000000000000000013 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AA0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AA0000000000000000000002;
+			remoteInfo = NuomiADB;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		BB0000000000000000000012 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AA0000000000000000000002 /* NuomiADB */;
+			targetProxy = BB0000000000000000000013 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+
 		AA0000000000000000000009 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -49,6 +78,7 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000004 /* NuomiADB */,
+				BB0000000000000000000003 /* NuomiADBUITests */,
 				AA0000000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -75,8 +105,17 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000006 /* NuomiADB.app */,
+				BB0000000000000000000002 /* NuomiADBUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BB0000000000000000000003 /* NuomiADBUITests */ = {
+			isa = PBXGroup;
+			children = (
+				BB0000000000000000000004 /* NuomiADBUITests.swift */,
+			);
+			path = NuomiADBUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -99,6 +138,24 @@
 			productReference = AA0000000000000000000006 /* NuomiADB.app */;
 			productType = "com.apple.product-type.application";
 		};
+		BB0000000000000000000001 /* NuomiADBUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BB0000000000000000000009 /* Build configuration list for PBXNativeTarget "NuomiADBUITests" */;
+			buildPhases = (
+				BB0000000000000000000006 /* Sources */,
+				BB0000000000000000000007 /* Frameworks */,
+				BB0000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BB0000000000000000000012 /* PBXTargetDependency */,
+			);
+			name = NuomiADBUITests;
+			productName = NuomiADBUITests;
+			productReference = BB0000000000000000000002 /* NuomiADBUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -111,6 +168,10 @@
 				TargetAttributes = {
 					AA0000000000000000000002 = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					BB0000000000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = AA0000000000000000000002;
 					};
 				};
 			};
@@ -128,6 +189,7 @@
 			projectRoot = "";
 			targets = (
 				AA0000000000000000000002 /* NuomiADB */,
+				BB0000000000000000000001 /* NuomiADBUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -138,6 +200,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000036 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -157,6 +226,14 @@
 				AA0000000000000000000033 /* ADBMessage.swift in Sources */,
 				AA0000000000000000000034 /* ADBKey.swift in Sources */,
 				AA0000000000000000000035 /* ADBSync.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BB0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BB0000000000000000000005 /* NuomiADBUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -243,6 +320,52 @@
 			};
 			name = Release;
 		};
+		BB0000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aple.nuomiadb.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NuomiADB;
+			};
+			name = Debug;
+		};
+		BB0000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aple.nuomiadb.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = NuomiADB;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -260,6 +383,15 @@
 			buildConfigurations = (
 				AA0000000000000000000014 /* Debug */,
 				AA0000000000000000000015 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BB0000000000000000000009 /* Build configuration list for PBXNativeTarget "NuomiADBUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BB0000000000000000000010 /* Debug */,
+				BB0000000000000000000011 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
